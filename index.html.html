@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="pt-br">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Para Uma Mulher Infinita</title>
+    <link href="https://fonts.googleapis.com/css2?family=Dancing+Script:wght@700&family=Montserrat:wght@200;300;400&family=Quicksand:wght@300;500&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-deep: #0a0612;
+            --petal-light: #ff85a1;
+            --petal-dark: #800f2f;
+            --gold: #d4af37;
+            --glass: rgba(255, 255, 255, 0.03);
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background-color: var(--bg-deep);
+            color: white;
+            font-family: 'Quicksand', sans-serif;
+            height: 100vh;
+            overflow: hidden;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            perspective: 1200px;
+            cursor: crosshair; /* Muda levemente o cursor para combinar com a magia */
+        }
+
+        #canvas-stage {
+            position: absolute;
+            top: 0; left: 0;
+            z-index: 1;
+            pointer-events: none; /* Garante que o canvas não bloqueie cliques */
+        }
+
+        .glow-overlay {
+            position: absolute;
+            width: 100%; height: 100%;
+            background: radial-gradient(circle at center, transparent 30%, rgba(0,0,0,0.85) 100%);
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        #hero-content {
+            position: relative;
+            z-index: 10;
+            text-align: center;
+            transition: all 1.5s cubic-bezier(0.25, 1, 0.5, 1);
+        }
+
+        .lotus-trigger {
+            width: 200px;
+            height: 200px;
+            margin: 0 auto;
+            cursor: pointer;
+            position: relative;
+            transform-style: preserve-3d;
+            animation: floatLotus 4s ease-in-out infinite;
+            transition: transform 0.5s;
+        }
+
+        @keyframes floatLotus {
+            0%, 100% { transform: translateY(0) scale(1); }
+            50% { transform: translateY(-15px) scale(1.02); }
+        }
+
+        .lotus-trigger:hover {
+            animation-play-state: paused;
+            transform: scale(1.1) rotateX(15deg) translateY(-10px);
+            filter: drop-shadow(0 0 25px rgba(255, 133, 161, 0.6));
+        }
+
+        #letter-container {
+            display: none;
+            position: fixed;
+            top: 50%; left: 50%;
+            transform: translate(-50%, -50%) scale(0.6) translateY(50px);
+            width: 85%;
+            max-width: 600px;
+            padding: 50px;
+            background: var(--glass);
+            backdrop-filter: blur(25px);
+            -webkit-backdrop-filter: blur(25px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 30px;
+            z-index: 100;
+            opacity: 0;
+            transition: opacity 1s ease, transform 1.2s cubic-bezier(0.175, 0.885, 0.32, 1.275), box-shadow 0.3s ease;
+            box-shadow: 0 0 50px rgba(255, 133, 161, 0.05);
+            transform-style: preserve-3d;
+        }
+
+        .letter-header {
+            font-family: 'Dancing Script', cursive;
+            font-size: 3.5rem;
+            background: linear-gradient(45deg, var(--petal-light), var(--gold));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            margin-bottom: 25px;
+            text-shadow: 0px 4px 15px rgba(212, 175, 55, 0.2);
+        }
+
+        .letter-body {
+            font-size: 1.15rem;
+            line-height: 1.8;
+            font-weight: 300;
+            color: #f0f0f0;
+            margin-bottom: 40px;
+            text-align: justify;
+            min-height: 150px;
+        }
+
+        .cursor {
+            display: inline-block;
+            width: 2px;
+            height: 1.1em;
+            background-color: var(--petal-light);
+            vertical-align: text-bottom;
+            margin-left: 2px;
+            animation: blink 0.8s infinite;
+        }
+
+        @keyframes blink {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0; }
+        }
+
+        .stats-box {
+            display: flex;
+            justify-content: space-around;
+            margin-bottom: 30px;
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            color: var(--gold);
+        }
+
+        .stats-box div {
+            border: 1px solid rgba(212, 175, 55, 0.3);
+            padding: 10px 20px;
+            border-radius: 50px;
+            transition: all 0.3s ease;
+        }
+
+        .stats-box div:hover {
+            background: rgba(212, 175, 55, 0.1);
+            transform: translateY(-2px);
+        }
+
+        .close-btn {
+            background: transparent;
+            border: 1px solid var(--petal-light);
+            color: var(--petal-light);
+            padding: 12px 40px;
+            border-radius: 100px;
+            cursor: pointer;
+            font-size: 0.9rem;
+            transition: all 0.4s;
+            letter-spacing: 2px;
+            margin-top: 10px;
+        }
+
+        .close-btn:hover {
+            background: var(--petal-light);
+            color: white;
+            box-shadow: 0 0 20px var(--petal-light);
+            transform: scale(1.05);
+        }
+
+        .hint {
+            margin-top: 30px;
+            font-weight: 200;
+            letter-spacing: 5px;
+            color: var(--petal-light);
+            animation: pulseHint 2.5s infinite ease-in-out;
+        }
+
+        @keyframes pulseHint {
+            0%, 100% { opacity: 0.2; transform: translateY(0) scale(0.98); }
+            50% { opacity: 0.9; transform: translateY(-5px) scale(1); text-shadow: 0 0 10px rgba(255,133,161,0.5); }
+        }
+
+    </style>
+</head>
+<body>
+
+    <canvas id="canvas-stage"></canvas>
+    <div class="glow-overlay"></div>
+
+    <div id="hero-content">
+        <div class="lotus-trigger" onclick="unlockHeart()">
+            <svg viewBox="0 0 100 100" id="lotus-svg">
+                <defs>
+                    <radialGradient id="grad" cx="50%" cy="50%" r="50%">
+                        <stop offset="0%" style="stop-color:#ff85a1;stop-opacity:1" />
+                        <stop offset="100%" style="stop-color:#4a0e1c;stop-opacity:1" />
+                    </radialGradient>
+                </defs>
+            </svg>
+        </div>
+        <div class="hint">TOQUE PARA FLORESCER</div>
+    </div>
+
+    <div id="letter-container">
+        <div class="stats-box">
+            <div>8 de Março</div>
+            <div>547 Dias de Luz</div>
+        </div>
+        <h1 class="letter-header">Para Você</h1>
+        <div class="letter-body">
+            <span id="text-target"></span><span class="cursor"></span>
+        </div>
+        <div style="text-align: center;">
+            <p style="font-family: 'Dancing Script'; font-size: 2rem; margin-bottom: 20px; opacity: 0; transition: opacity 2s;" id="signature">Com eterno carinho, [Luiggi]</p>
+            <button class="close-btn" onclick="location.reload()">REINICIAR</button>
+        </div>
+    </div>
+
+    <script>
+        const canvas = document.getElementById('canvas-stage');
+        const ctx = canvas.getContext('2d');
+        let width, height;
+        let fireflies = [], stars = [], petals = [], shootingStars = [], magicDust = [];
+
+        function resize() {
+            width = canvas.width = window.innerWidth;
+            height = canvas.height = window.innerHeight;
+        }
+        window.addEventListener('resize', resize);
+        resize();
+
+        // 1. Vagalumes (Fireflies)
+        class Firefly {
+            constructor() {
+                this.x = Math.random() * width;
+                this.y = Math.random() * height;
+                this.s = Math.random() * 2 + 0.5;
+                this.ang = Math.random() * Math.PI * 2;
+                this.v = Math.random() * 0.3 + 0.1;
+                this.life = Math.random() * 100;
+            }
+            update() {
+                this.life += 0.03;
+                this.ang += (Math.random() - 0.5) * 0.1;
+                this.x += Math.cos(this.ang) * this.v;
+                this.y += Math.sin(this.ang) * this.v + Math.sin(this.life) * 0.3; 
+                
+                if(this.x < -10) this.x = width + 10;
+                if(this.x > width + 10) this.x = -10;
+                if(this.y < -10) this.y = height + 10;
+                if(this.y > height + 10) this.y = -10;
+            }
+            draw() {
+                let currentOpacity = ((Math.sin(this.life) + 1) / 2) * 0.7 + 0.1;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.s, 0, Math.PI*2);
+                ctx.fillStyle = `rgba(255, 133, 161, ${currentOpacity})`;
+                ctx.shadowBlur = 15;
+                ctx.shadowColor = "#ff85a1";
+                ctx.fill();
+            }
+        }
+
+        // 2. Poeira Estelar (Twinkling Stars)
+        class Star {
+            constructor() {
+                this.x = Math.random() * width;
+                this.y = Math.random() * height;
+                this.size = Math.random() * 1.5;
+                this.alpha = Math.random();
+                this.alphaChange = (Math.random() * 0.02) - 0.01;
+            }
+            update() {
+                this.alpha += this.alphaChange;
+                if(this.alpha <= 0 || this.alpha >= 0.8) this.alphaChange *= -1;
+            }
+            draw() {
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI*2);
+                ctx.fillStyle = `rgba(255, 255, 255, ${Math.max(0, this.alpha)})`;
+                ctx.fill();
+            }
+        }
+
+        // 3. Pétalas ao Vento
+        class Petal {
+            constructor() {
+                this.x = Math.random() * width;
+                this.y = Math.random() * height - height;
+                this.sizeX = Math.random() * 4 + 3;
+                this.sizeY = this.sizeX / 2;
+                this.speedY = Math.random() * 0.8 + 0.2;
+                this.speedX = (Math.random() - 0.5) * 0.5;
+                this.angle = Math.random() * 360;
+                this.spin = (Math.random() - 0.5) * 0.05;
+                this.sway = Math.random() * 100;
+            }
+            update() {
+                this.y += this.speedY;
+                this.sway += 0.02;
+                this.x += this.speedX + Math.sin(this.sway) * 0.5;
+                this.angle += this.spin;
+
+                if (this.y > height + 20) {
+                    this.y = -20;
+                    this.x = Math.random() * width;
+                }
+            }
+            draw() {
+                ctx.save();
+                ctx.translate(this.x, this.y);
+                ctx.rotate(this.angle);
+                ctx.beginPath();
+                ctx.ellipse(0, 0, this.sizeX, this.sizeY, 0, 0, Math.PI*2);
+                ctx.fillStyle = 'rgba(255, 133, 161, 0.4)';
+                ctx.shadowBlur = 5;
+                ctx.shadowColor = "#ff85a1";
+                ctx.fill();
+                ctx.restore();
+            }
+        }
+
+        // 4. Estrela Cadente
+        class ShootingStar {
+            constructor() {
+                this.reset();
+                this.active = false;
+            }
+            reset() {
+                this.x = Math.random() * width * 1.5;
+                this.y = 0;
+                this.len = Math.random() * 80 + 30;
+                this.speed = Math.random() * 15 + 10;
+                this.angle = Math.PI / 4;
+                this.opacity = 1;
+            }
+            update() {
+                if (!this.active) {
+                    if (Math.random() > 0.995) {
+                        this.reset();
+                        this.active = true;
+                    }
+                    return;
+                }
+                this.x -= this.speed * Math.cos(this.angle);
+                this.y += this.speed * Math.sin(this.angle);
+                this.opacity -= 0.015;
+
+                if (this.opacity <= 0 || this.y > height || this.x < 0) {
+                    this.active = false;
+                }
+            }
+            draw() {
+                if (!this.active) return;
+                ctx.save();
+                ctx.beginPath();
+                ctx.moveTo(this.x, this.y);
+                ctx.lineTo(this.x + this.len * Math.cos(this.angle), this.y - this.len * Math.sin(this.angle));
+                ctx.strokeStyle = `rgba(255, 255, 255, ${this.opacity})`;
+                ctx.lineWidth = 1.5;
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = "#fff";
+                ctx.stroke();
+                ctx.restore();
+            }
+        }
+
+        // 5. Pó de Fada (Rastro do Mouse)
+        class MagicParticle {
+            constructor(x, y) {
+                this.x = x;
+                this.y = y;
+                this.size = Math.random() * 2.5 + 0.5;
+                this.speedX = (Math.random() - 0.5) * 1.5;
+                this.speedY = (Math.random() - 0.5) * 1.5 + 0.5; // Cai levemente
+                this.opacity = 1;
+            }
+            update() {
+                this.x += this.speedX;
+                this.y += this.speedY;
+                this.opacity -= 0.02; // Desaparece aos poucos
+                this.size -= 0.02; // Encolhe aos poucos
+            }
+            draw() {
+                if(this.opacity <= 0 || this.size <= 0) return;
+                ctx.beginPath();
+                ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2);
+                ctx.fillStyle = `rgba(255, 133, 161, ${this.opacity})`;
+                ctx.shadowBlur = 10;
+                ctx.shadowColor = "#ff85a1";
+                ctx.fill();
+            }
+        }
+
+        // Criando as partículas base
+        for(let i=0; i<80; i++) fireflies.push(new Firefly());
+        for(let i=0; i<150; i++) stars.push(new Star());
+        for(let i=0; i<25; i++) petals.push(new Petal());
+        for(let i=0; i<2; i++) shootingStars.push(new ShootingStar());
+
+        // Escutador de movimento do mouse para o Pó de Fada e Parallax
+        window.addEventListener('mousemove', (e) => {
+            // Cria de 2 a 4 partículas de pó de fada por onde o mouse passa
+            let particlesToSpawn = Math.floor(Math.random() * 3) + 2;
+            for(let i = 0; i < particlesToSpawn; i++) {
+                magicDust.push(new MagicParticle(e.clientX, e.clientY));
+            }
+
+            // Lógica do Parallax 3D para a carta
+            const container = document.getElementById('letter-container');
+            if(container.style.opacity === "1") {
+                const xAxis = (window.innerWidth / 2 - e.pageX) / 40;
+                const yAxis = (window.innerHeight / 2 - e.pageY) / 40;
+                
+                container.style.transform = `translate(-50%, -50%) scale(1) rotateY(${xAxis}deg) rotateX(${-yAxis}deg)`;
+                container.style.boxShadow = `${-xAxis * 2}px ${yAxis * 2}px 60px rgba(255, 133, 161, 0.15)`;
+            }
+        });
+
+        function animate() {
+            ctx.clearRect(0,0,width,height);
+            
+            stars.forEach(s => { s.update(); s.draw(); });
+            petals.forEach(p => { p.update(); p.draw(); });
+            fireflies.forEach(f => { f.update(); f.draw(); });
+            shootingStars.forEach(ss => { ss.update(); ss.draw(); });
+
+            // Atualiza e desenha o rastro do mouse, removendo as partículas que "morreram"
+            for(let i = magicDust.length - 1; i >= 0; i--) {
+                magicDust[i].update();
+                magicDust[i].draw();
+                if(magicDust[i].opacity <= 0 || magicDust[i].size <= 0) {
+                    magicDust.splice(i, 1);
+                }
+            }
+
+            requestAnimationFrame(animate);
+        }
+        animate();
+
+        // Lógica da Flor de Lótus
+        const lotusSvg = document.getElementById('lotus-svg');
+        for(let i=0; i<12; i++) {
+            let petal = document.createElementNS("http://www.w3.org/2000/svg", "path");
+            let angle = (i / 12) * 360;
+            petal.setAttribute("d", "M50,50 Q70,20 50,5 T30,20 50,50");
+            petal.setAttribute("fill", "url(#grad)");
+            petal.setAttribute("transform", `rotate(${angle} 50 50)`);
+            petal.style.opacity = "0.8";
+            petal.style.transition = "transform 1.5s cubic-bezier(0.25, 1, 0.5, 1), opacity 1.5s ease";
+            lotusSvg.appendChild(petal);
+        }
+
+        // Lógica de Desbloqueio da Carta
+        const message = "Querida [Sofia], Neste 1 ano e meio da nossa jornada juntos, cada dia tem sido incrível com você. Sua luz ilumina minha vida de uma forma que nunca imaginei ser possível. Obrigado por ser essa pessoa maravilhosae a melhor do mundo. Por mais que nos distanciamos agora, não vou deixar de esquecer você, por mais que doa bastante amar alguém que não se pode ter... enfim, não é sobre isso. Mas sim sobre seu dia, Parabens meu amor, lindona, meu  mundo e minha razão... Te amoooooooo hoje e sempre";
+        let isUnlocked = false;
+
+        function unlockHeart() {
+            if(isUnlocked) return;
+            isUnlocked = true;
+
+            const petalsSvg = document.querySelectorAll('#lotus-svg path');
+            petalsSvg.forEach((p, index) => {
+                setTimeout(() => {
+                    p.style.transform = `rotate(${(index/12)*360} 50 50) translate(0, -40px) scale(2)`;
+                    p.style.opacity = "0";
+                }, index * 80);
+            });
+
+            const heroContent = document.getElementById('hero-content');
+            heroContent.style.opacity = "0";
+            heroContent.style.transform = "scale(1.5) translateZ(200px)";
+
+            setTimeout(() => {
+                heroContent.style.display = "none";
+                const container = document.getElementById('letter-container');
+                container.style.display = "block";
+                
+                void container.offsetWidth; 
+                
+                container.style.opacity = "1";
+                container.style.transform = "translate(-50%, -50%) scale(1) translateY(0)";
+                
+                setTimeout(() => {
+                    startTyping();
+                }, 800);
+            }, 1200);
+        }
+
+        function startTyping() {
+            let i = 0;
+            const target = document.getElementById('text-target');
+            function type() {
+                if(i < message.length) {
+                    target.innerHTML += message.charAt(i);
+                    i++;
+                    let speed = Math.random() * 20 + 30;
+                    if(message.charAt(i-1) === '.' || message.charAt(i-1) === ':') speed = 400;
+                    setTimeout(type, speed);
+                } else {
+                    document.querySelector('.cursor').style.display = 'none';
+                    document.getElementById('signature').style.opacity = '1';
+                }
+            }
+            type();
+        }
+    </script>
+</body>
+</html>
